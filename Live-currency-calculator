@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Live Currency Converter</title>
+<style>
+:root{--bg:#0b1220;--panel:#121e31;--panel2:#18263d;--text:#edf4ff;--muted:#9aabc4;--line:#293a54;--accent:#65e0c1;--accent2:#8aa7ff;--danger:#ff8585}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 15% 0%,#1c3150 0,transparent 34%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{width:min(100% - 28px,760px);margin:auto;padding:24px 0 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#071321;font-size:23px;font-weight:900}
+h1{font-size:clamp(20px,4vw,27px);margin:0;letter-spacing:-.6px}.tag{font-size:12px;color:var(--muted);margin-top:3px}
+select,input{font:inherit;color:var(--text);background:#0e192a;border:1px solid var(--line);border-radius:12px;padding:12px;outline:none;width:100%;min-width:0}
+select:focus,input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px #8aa7ff20}
+.lang{width:auto;padding:9px 10px}
+.card{background:linear-gradient(160deg,#17263c,#111c2e);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 16px 45px #0003}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 8px}
+.amount{font-size:24px;font-weight:650;padding:15px}
+.pair{display:grid;grid-template-columns:1fr 48px 1fr;gap:10px;align-items:end;margin-top:18px}
+.swap{height:48px;border:1px solid var(--line);background:var(--panel2);color:var(--accent);border-radius:14px;font-size:22px;cursor:pointer}
+.date-row{display:flex;gap:12px;align-items:end;margin-top:18px}.date-row>div{flex:1;min-width:0}
+button{cursor:pointer;transition:transform .12s,opacity .12s}button:active{transform:scale(.98)}
+.secondary{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:12px 14px;font-size:14px}
+.converted{margin-top:22px;padding:18px;border-radius:17px;background:#0b1728;border:1px solid #28415a}
+.result-label{font-size:13px;color:var(--muted)}.result{font-size:clamp(28px,7vw,40px);font-weight:800;letter-spacing:-1px;overflow-wrap:anywhere;margin:5px 0}
+.rate{font-size:13px;color:var(--muted);line-height:1.6}.status{min-height:22px;color:var(--danger);font-size:13px;margin-top:9px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:23px 2px 12px}.section-head h2{font-size:16px;margin:0}
+.search{max-width:220px;padding:9px 11px;font-size:13px}
+.currency-list{max-height:300px;overflow:auto}.currency-item{display:flex;justify-content:space-between;gap:10px;padding:12px 3px;border-bottom:1px solid var(--line);font-size:14px}.currency-item:last-child{border:0}.currency-item b{white-space:nowrap}.currency-left{min-width:0;overflow-wrap:anywhere}.star-btn{flex:0 0 auto;border:1px solid var(--line);background:#0e192a;color:var(--accent);border-radius:10px;padding:5px 10px;font-size:19px;line-height:1}.fav-section{margin-top:22px}.fav-empty{color:var(--muted);font-size:14px;padding:12px 2px}
+.foot{text-align:center;color:var(--muted);font-size:12px;line-height:1.6;margin-top:20px}
+@media(max-width:480px){.wrap{width:min(100% - 20px,760px);padding-top:16px}.card{padding:15px;border-radius:18px}.pair{grid-template-columns:1fr 42px 1fr;gap:7px}.swap{height:45px}.date-row{align-items:stretch;flex-direction:column}.date-row .secondary{width:100%}.section-head{align-items:flex-start;flex-direction:column}.search{max-width:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="brand"><div class="logo">↔</div><div><h1 id="title">Live Currency Converter</h1><div class="tag" id="tagline">Simple • Fast • Live exchange rates</div></div></div>
+ <select class="lang" id="language" aria-label="Language"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select>
+</header>
+<main class="card">
+ <label id="amountLabel" for="amount">Amount</label>
+ <input class="amount" id="amount" type="number" min="0" step="any" value="100" inputmode="decimal">
+ <div class="pair">
+  <div><label id="fromLabel" for="from">From</label><select id="from"></select></div>
+  <button class="swap" id="swap" type="button" aria-label="Swap currencies">⇄</button>
+  <div><label id="toLabel" for="to">To</label><select id="to"></select></div>
+ </div>
+ <div class="date-row">
+  <div><label id="dateLabel" for="date">Rate date</label><input id="date" type="date" min="1999-01-04"></div>
+  <button class="secondary" id="today" type="button">Use latest rate</button>
+ </div>
+ <div class="converted">
+  <div class="result-label" id="resultLabel">Converted amount</div>
+  <div class="result" id="result">Loading…</div>
+  <div class="rate" id="rate"></div>
+ </div>
+ <div class="status" id="status" role="status" aria-live="polite"></div>
+</main>
+<section class="fav-section">
+ <div class="section-head"><h2 id="favTitle">★ Favourite currencies</h2></div>
+ <section class="card currency-list" id="favorites" aria-live="polite"><div class="fav-empty">No favourites yet. Tap ☆ beside a currency to save it.</div></section>
+</section>
+<div class="section-head"><h2 id="allTitle">Other currency values</h2><input class="search" id="search" type="search" placeholder="Search currency…" aria-label="Search currency"></div>
+<section class="card currency-list" id="list" aria-live="polite"></section>
+<div class="foot" id="foot">Exchange rates provided by Frankfurter. Rates are reference rates and may differ from bank or money-transfer rates.</div>
+</div>
+<script>
+const API='https://api.frankfurter.dev/v1/';
+const $=id=>document.getElementById(id);
+const words={
+ en:{title:'Live Currency Converter',tag:'Simple • Fast • Live exchange rates',amount:'Amount',from:'From',to:'To',date:'Rate date',today:'Use latest rate',converted:'Converted amount',all:'Other currency values',fav:'★ Favourite currencies',emptyFav:'No favourites yet. Tap ☆ beside a currency to save it.',search:'Search currency…',loading:'Loading exchange rates…',error:'Could not load rates. Check your internet connection or selected date.',invalid:'Please enter a valid amount.',foot:'Exchange rates provided by Frankfurter. Rates are reference rates and may differ from bank or money-transfer rates.'},
+ te:{title:'లైవ్ కరెన్సీ కన్వర్టర్',tag:'సులభం • వేగం • మారకపు రేట్లు',amount:'మొత్తం',from:'నుండి',to:'కు',date:'రేటు తేదీ',today:'తాజా రేటు',converted:'మార్చిన మొత్తం',all:'ఇతర కరెన్సీ విలువలు',fav:'★ ఇష్టమైన కరెన్సీలు',emptyFav:'ఇంకా ఇష్టమైన కరెన్సీలు లేవు. సేవ్ చేయడానికి ☆ నొక్కండి.',search:'కరెన్సీ వెతకండి…',loading:'రేట్లు లోడ్ అవుతున్నాయి…',error:'రేట్లు పొందలేకపోయాం. ఇంటర్నెట్ లేదా తేదీని పరిశీలించండి.',invalid:'దయచేసి సరైన మొత్తాన్ని నమోదు చేయండి.',foot:'Frankfurter అందించే సూచనాత్మక మారకపు రేట్లు. బ్యాంకు రేట్లు వేరుగా ఉండవచ్చు.'},
+ hi:{title:'लाइव मुद्रा कन्वर्टर',tag:'आसान • तेज़ • लाइव विनिमय दरें',amount:'राशि',from:'से',to:'में',date:'दर की तारीख',today:'नवीनतम दर',converted:'परिवर्तित राशि',all:'अन्य मुद्रा मूल्य',fav:'★ पसंदीदा मुद्राएँ',emptyFav:'अभी कोई पसंदीदा नहीं। सेव करने के लिए ☆ दबाएँ।',search:'मुद्रा खोजें…',loading:'विनिमय दरें लोड हो रही हैं…',error:'दरें लोड नहीं हुईं। इंटरनेट या तारीख जांचें।',invalid:'कृपया सही राशि दर्ज करें।',foot:'Frankfurter द्वारा दी गई संदर्भ दरें। बैंक की दरें अलग हो सकती हैं।'}
+};
+let currencies={},rates={},currentDate='';
+const FAVORITES_KEY='liveCurrencyFavorites_v1';
+function getFavorites(){try{return JSON.parse(localStorage.getItem(FAVORITES_KEY)||'[]').filter(x=>typeof x==='string')}catch(e){return []}}
+let favorites=getFavorites();
+function saveFavorites(){try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites))}catch(e){}}
+function toggleFavorite(code){favorites=favorites.includes(code)?favorites.filter(x=>x!==code):[...favorites,code];saveFavorites();render()}
+function format(n){return new Intl.NumberFormat(undefined,{maximumFractionDigits:n<1?6:2}).format(n)}
+function setText(){const w=words[$('language').value];$('title').textContent=w.title;$('tagline').textContent=w.tag;$('amountLabel').textContent=w.amount;$('fromLabel').textContent=w.from;$('toLabel').textContent=w.to;$('dateLabel').textContent=w.date;$('today').textContent=w.today;$('resultLabel').textContent=w.converted;$('allTitle').textContent=w.all;$('favTitle').textContent=w.fav;$('search').placeholder=w.search;$('foot').textContent=w.foot;document.documentElement.lang=$('language').value}
+function fillSelect(id,selected){const s=$(id);s.innerHTML='';Object.keys(currencies).sort().forEach(code=>{const o=document.createElement('option');o.value=code;o.textContent=code+' — '+currencies[code];s.appendChild(o)});s.value=selected}
+function render(){
+ const amount=Number($('amount').value),from=$('from').value,to=$('to').value;
+ if(!Number.isFinite(amount)||amount<0){$('result').textContent='—';$('rate').textContent='';$('status').textContent=words[$('language').value].invalid;return}
+ if(!rates[from]||!rates[to])return;
+ const rate=rates[to]/rates[from],value=amount*rate;
+ $('result').textContent=format(value)+' '+to;
+ $('rate').textContent='1 '+from+' = '+format(rate)+' '+to+'  •  '+(currentDate||'Latest available rate');
+ $('status').textContent='';
+ const term=$('search').value.trim().toLowerCase();
+ const rows=Object.keys(rates).filter(code=>code!==from&&((code+' '+(currencies[code]||'')).toLowerCase().includes(term))).sort();
+ $('list').innerHTML='';
+ rows.forEach(code=>{
+  const div=document.createElement('div');div.className='currency-item';
+  const left=document.createElement('span');left.className='currency-left';left.textContent=code+' · '+(currencies[code]||'');
+  const right=document.createElement('b');right.textContent=format(amount*rates[code]/rates[from])+' '+code;
+  const star=document.createElement('button');star.type='button';star.className='star-btn';star.textContent=favorites.includes(code)?'★':'☆';star.setAttribute('aria-label',favorites.includes(code)?'Remove favourite':'Add favourite');star.addEventListener('click',()=>toggleFavorite(code));
+  div.append(left,right,star);$('list').appendChild(div)
+ });
+ if(!rows.length){$('list').textContent='No matching currencies.'}
+ renderFavorites(amount,from);
+}
+function renderFavorites(amount,from){
+ const panel=$('favorites');panel.innerHTML='';
+ const valid=favorites.filter(code=>rates[code]&&currencies[code]);
+ if(!valid.length){const empty=document.createElement('div');empty.className='fav-empty';empty.textContent=words[$('language').value].emptyFav;panel.appendChild(empty);return}
+ valid.sort().forEach(code=>{
+  const div=document.createElement('div');div.className='currency-item';
+  const left=document.createElement('span');left.className='currency-left';left.textContent='★ '+code+' · '+(currencies[code]||'');
+  const right=document.createElement('b');right.textContent=format(amount*rates[code]/rates[from])+' '+code;
+  const remove=document.createElement('button');remove.type='button';remove.className='star-btn';remove.textContent='★';remove.setAttribute('aria-label','Remove favourite');remove.addEventListener('click',()=>toggleFavorite(code));
+  div.append(left,right,remove);panel.appendChild(div)
+ });
+}
+async function loadRates(){
+ const w=words[$('language').value];$('status').textContent='';$('result').textContent=w.loading;
+ const chosen=$('date').value;
+ try{
+  const response=await fetch(API+(chosen||'latest')+'?base=USD');
+  if(!response.ok)throw new Error('Request failed');
+  const data=await response.json();
+  rates={...data.rates,USD:1};currentDate=data.date;
+  $('date').value=data.date;
+  render();
+ }catch(e){$('result').textContent='—';$('rate').textContent='';$('status').textContent=w.error}
+}
+async function init(){
+ $('date').max=new Date().toISOString().slice(0,10);
+ try{
+  const response=await fetch(API+'currencies');
+  if(!response.ok)throw new Error('Currency list failed');
+  currencies=await response.json();
+  fillSelect('from','USD');fillSelect('to','INR');
+  await loadRates();
+ }catch(e){$('status').textContent=words[$('language').value].error;$('result').textContent='—'}
+}
+$('amount').addEventListener('input',render);
+$('from').addEventListener('change',render);
+$('to').addEventListener('change',render);
+$('search').addEventListener('input',render);
+$('date').addEventListener('change',loadRates);
+$('today').addEventListener('click',()=>{$('date').value='';loadRates()});
+$('swap').addEventListener('click',()=>{const old=$('from').value;$('from').value=$('to').value;$('to').value=old;render()});
+$('language').addEventListener('change',()=>{setText();if(rates.USD)render()});
+setText();init();
+</script>
+</body>
+</html>
